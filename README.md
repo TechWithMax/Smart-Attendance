@@ -104,4 +104,5 @@ Phones get camera access automatically because both sites are HTTPS. Share the V
 The UI uses the Enterprise Group logo and its maroon (`#7E0B32`, sampled from the logo). Brand assets live in `client/public/brand/` (transparent PNGs made from `client/brand-source-logo.jpg`) plus the app icons in `client/public/`. Colours are CSS variables at the top of `client/src/styles.css`. If you have the official logo as SVG or a larger file, replace the PNGs in `client/public/brand/` for sharper output.
 #   S m a r t - A t t e n d a n c e  
  #   S m a r t - A t t e n d a n c e  
+ #   S m a r t - A t t e n d a n c e  
  

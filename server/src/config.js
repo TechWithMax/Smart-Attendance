@@ -44,7 +44,7 @@ if (env.FACE_ENC_KEY) {
 export const config = {
   isProd,
   port: num('PORT', 4000),
-  mongoUri: env.MONGODB_URI || 'mongodb://127.0.0.1:27017/attendance',
+  mongoUri: env.MONGODB_URI || 'mongodb://127.0.0.1:27017/SmartAttendance',
   jwtSecret,
   jwtExpiresIn: env.JWT_EXPIRES_IN || '12h',
   faceKey,

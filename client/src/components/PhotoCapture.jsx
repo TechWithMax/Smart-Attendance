@@ -1,9 +1,11 @@
-
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { analyzeStill } from '../face/engine.js';
 import { isFrontal, turnOk } from '../face/pose.js';
 
-// Three straight-facing photos for initial face registration.
+/* --------------------------------------------------
+ * Enrollment Steps
+ * -------------------------------------------------- */
+
 export const enrollSteps = [
   {
     id: 'front-1',
@@ -25,8 +27,13 @@ export const enrollSteps = [
   },
 ];
 
-// Attendance requires one frontal photo and one head-turn photo.
-export function punchSteps(direction) {
+/* --------------------------------------------------
+ * Attendance Steps
+ * -------------------------------------------------- */
+
+export const punchSteps = (direction) => {
+  const turningLeft = direction === 'turn_left';
+
   return [
     {
       id: 'front',
@@ -36,14 +43,20 @@ export function punchSteps(direction) {
     },
     {
       id: 'turn',
-      title: direction === 'turn_left' ? 'Turn your head left' : 'Turn your head right',
-      instruction: direction === 'turn_left'
+      title: turningLeft
+        ? 'Turn your head left'
+        : 'Turn your head right',
+      instruction: turningLeft
         ? 'Slowly turn your head to your left.'
         : 'Slowly turn your head to your right.',
       direction,
     },
   ];
-}
+};
+
+/* --------------------------------------------------
+ * Camera Stage
+ * -------------------------------------------------- */
 
 export function CameraStage({
   steps = [],
@@ -64,16 +77,64 @@ export function CameraStage({
   const [photos, setPhotos] = useState([]);
   const [complete, setComplete] = useState(false);
 
-  const currentStep = steps[stepIndex];
+  const currentStep = useMemo(
+    () => steps[stepIndex],
+    [steps, stepIndex]
+  );
 
-  // Start the camera and release it when the component is removed.
+  const progress = useMemo(
+    () => (photos.length / steps.length) * 100,
+    [photos.length, steps.length]
+  );
+
+  /* --------------------------------------------------
+   * Helpers
+   * -------------------------------------------------- */
+
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }, []);
+
+  const createSnapshot = useCallback((video) => {
+    const canvas = document.createElement('canvas');
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    return canvas;
+  }, []);
+
+  const getPoseError = useCallback((direction) => {
+    switch (direction) {
+      case 'straight':
+        return 'Please face the camera directly and keep your head straight.';
+
+      case 'turn_left':
+        return 'Please turn your head a little further to your left.';
+
+      default:
+        return 'Please turn your head a little further to your right.';
+    }
+  }, []);
+
+  /* --------------------------------------------------
+   * Camera Initialization
+   * -------------------------------------------------- */
+
   useEffect(() => {
     let cancelled = false;
 
     async function startCamera() {
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error('Your browser does not support camera access. Please use a modern browser.');
+          throw new Error(
+            'Your browser does not support camera access. Please use a modern browser.'
+          );
         }
 
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -97,20 +158,19 @@ export function CameraStage({
           await videoRef.current.play();
         }
 
-        if (!cancelled) {
-          setCameraReady(true);
-          setCameraError('');
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setCameraError(
-            e.name === 'NotAllowedError'
-              ? 'Camera permission was denied. Allow camera access in your browser settings.'
-              : e.name === 'NotFoundError'
-                ? 'No camera was found on this device.'
-                : e.message || 'Unable to start your camera.'
-          );
-        }
+        setCameraReady(true);
+        setCameraError('');
+      } catch (err) {
+        if (cancelled) return;
+
+        const message =
+          err.name === 'NotAllowedError'
+            ? 'Camera permission was denied. Allow camera access in your browser settings.'
+            : err.name === 'NotFoundError'
+            ? 'No camera was found on this device.'
+            : err.message || 'Unable to start your camera.';
+
+        setCameraError(message);
       }
     }
 
@@ -118,34 +178,39 @@ export function CameraStage({
 
     return () => {
       cancelled = true;
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
+      stopCamera();
     };
-  }, []);
+  }, [stopCamera]);
 
-  async function capture() {
-    if (!videoRef.current || !cameraReady || checking || !currentStep) return;
+  /* --------------------------------------------------
+   * Capture Photo
+   * -------------------------------------------------- */
 
-    setError('');
+  const capture = useCallback(async () => {
+    if (
+      !videoRef.current ||
+      !cameraReady ||
+      checking ||
+      !currentStep
+    ) {
+      return;
+    }
 
     const video = videoRef.current;
 
+    setError('');
+
     if (!video.videoWidth || !video.videoHeight) {
-      setError('Camera is not ready. Please wait a moment and try again.');
+      setError(
+        'Camera is not ready. Please wait a moment and try again.'
+      );
       return;
     }
 
     setChecking(true);
 
     try {
-      const canvas = document.createElement('canvas');
-
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-
-      // Keep the original camera coordinates unmirrored for pose analysis.
-      const context = canvas.getContext('2d');
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const canvas = createSnapshot(video);
 
       const result = await analyzeStill(canvas);
 
@@ -154,22 +219,17 @@ export function CameraStage({
         return;
       }
 
-      const poseValid = currentStep.direction === 'straight'
-        ? isFrontal(result.yaw)
-        : turnOk(currentStep.direction, result.yaw);
+      const poseValid =
+        currentStep.direction === 'straight'
+          ? isFrontal(result.yaw)
+          : turnOk(currentStep.direction, result.yaw);
 
       if (!poseValid) {
-        setError(
-          currentStep.direction === 'straight'
-            ? 'Please face the camera directly and keep your head straight.'
-            : currentStep.direction === 'turn_left'
-              ? 'Please turn your head a little further to your left.'
-              : 'Please turn your head a little further to your right.'
-        );
+        setError(getPoseError(currentStep.direction));
         return;
       }
 
-      const updatedPhotos = [
+      const nextPhotos = [
         ...photos,
         {
           descriptor: result.descriptor,
@@ -177,125 +237,74 @@ export function CameraStage({
         },
       ];
 
-      setPhotos(updatedPhotos);
+      setPhotos(nextPhotos);
 
-      if (stepIndex + 1 < steps.length) {
-        setStepIndex((index) => index + 1);
-      } else {
+      const lastStep = stepIndex >= steps.length - 1;
+
+      if (lastStep) {
         setComplete(true);
-        onReady?.(updatedPhotos);
+        onReady?.(nextPhotos);
+      } else {
+        setStepIndex((prev) => prev + 1);
       }
-    } catch (e) {
-      setError(e.message || 'Unable to analyse the photo. Please try again.');
+    } catch (err) {
+      setError(
+        err.message ||
+          'Unable to analyse the photo. Please try again.'
+      );
     } finally {
       setChecking(false);
     }
-  }
+  }, [
+    cameraReady,
+    checking,
+    currentStep,
+    photos,
+    stepIndex,
+    steps.length,
+    createSnapshot,
+    getPoseError,
+    onReady,
+  ]);
 
-  function resetCapture() {
+  /* --------------------------------------------------
+   * Reset
+   * -------------------------------------------------- */
+
+  const resetCapture = useCallback(() => {
     setPhotos([]);
     setStepIndex(0);
     setComplete(false);
     setError('');
+
     onReset?.();
-  }
+  }, [onReset]);
 
   if (!steps.length) {
-    return <p className="muted">No camera instructions are available.</p>;
+    return (
+      <p className="muted">
+        No camera instructions are available.
+      </p>
+    );
   }
 
-  return (
-    <div className="camera-stage">
-      {!complete ? (
-        <>
-          <div className="capture-progress">
-            <span className="muted small">
-              Step {stepIndex + 1} of {steps.length}
-            </span>
+  /* --------------------------------------------------
+   * Completed View
+   * -------------------------------------------------- */
 
-            <div className="capture-progress-track">
-              <div
-                className="capture-progress-fill"
-                style={{
-                  width: `${(photos.length / steps.length) * 100}%`,
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="camera-instruction">
-            <h2>{currentStep.title}</h2>
-            <p className="muted">{currentStep.instruction}</p>
-          </div>
-
-          <div className="camera-preview">
-            <video
-              ref={videoRef}
-              autoPlay
-              muted
-              playsInline
-              style={{
-                width: '100%',
-                display: 'block',
-                transform: 'scaleX(-1)',
-                borderRadius: 12,
-              }}
-            />
-
-            {!cameraReady && !cameraError && (
-              <div className="camera-overlay">
-                Starting camera...
-              </div>
-            )}
-          </div>
-
-          {cameraError && (
-            <div className="alert alert-bad" role="alert">
-              {cameraError}
-            </div>
-          )}
-
-          {error && (
-            <div className="alert alert-bad" role="alert">
-              {error}
-            </div>
-          )}
-
-          <div className="camera-actions">
-            <button
-              type="button"
-              className="big"
-              disabled={!cameraReady || checking || !!cameraError}
-              onClick={capture}
-            >
-              {checking
-                ? 'Checking your face...'
-                : cameraReady
-                  ? 'Capture photo'
-                  : 'Waiting for camera...'}
-            </button>
-
-            {onCancel && (
-              <button
-                type="button"
-                className="btn"
-                disabled={checking}
-                onClick={onCancel}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </>
-      ) : (
+  if (complete) {
+    return (
+      <div className="camera-stage">
         <div className="capture-review stack">
-          <div className="badge ok">Capture complete</div>
+          <div className="badge ok">
+            Capture complete
+          </div>
 
           <h2>All photos captured successfully</h2>
 
           <p className="muted">
-            {photos.length} photo(s) passed facial recognition and positioning checks.
-            You can now continue.
+            {photos.length} photo(s) passed facial recognition
+            and positioning checks.
           </p>
 
           <button
@@ -309,7 +318,91 @@ export function CameraStage({
 
           {action}
         </div>
+      </div>
+    );
+  }
+
+  /* --------------------------------------------------
+   * Capture View
+   * -------------------------------------------------- */
+
+  return (
+    <div className="camera-stage">
+      <div className="capture-progress">
+        <span className="muted small">
+          Step {stepIndex + 1} of {steps.length}
+        </span>
+
+        <div className="capture-progress-track">
+          <div
+            className="capture-progress-fill"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="camera-instruction">
+        <h2>{currentStep.title}</h2>
+        <p className="muted">
+          {currentStep.instruction}
+        </p>
+      </div>
+
+      <div className="camera-preview">
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className="camera-video"
+          style={{
+            width: '100%',
+            display: 'block',
+            borderRadius: 12,
+            transform: 'scaleX(-1)',
+          }}
+        />
+
+        {!cameraReady && !cameraError && (
+          <div className="camera-overlay">
+            Starting camera...
+          </div>
+        )}
+      </div>
+
+      {(cameraError || error) && (
+        <div className="alert alert-bad" role="alert">
+          {cameraError || error}
+        </div>
       )}
+
+      <div className="camera-actions">
+        <button
+          type="button"
+          className="big"
+          disabled={
+            !cameraReady || checking || !!cameraError
+          }
+          onClick={capture}
+        >
+          {checking
+            ? 'Checking your face...'
+            : cameraReady
+            ? 'Capture photo'
+            : 'Waiting for camera...'}
+        </button>
+
+        {onCancel && (
+          <button
+            type="button"
+            className="btn"
+            disabled={checking}
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
     </div>
   );
 }

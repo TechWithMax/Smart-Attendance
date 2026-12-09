@@ -20,7 +20,7 @@ export default function Login() {
     <div className="auth">
       <div className="auth-hero">
         <img src="/brand/logo-white.png" alt="Enterprise Group — Your Advantage" />
-        <p>Attendance for Enterprise Group and its subsidiaries</p>
+        <p>Attendance for Enterprise Group</p>
       </div>
       <form className="auth-card stack" onSubmit={submit}>
         <div><h1>Sign in</h1><p className="muted small" style={{ marginTop: 4 }}>Use the work email and password given to you by HR.</p></div>

@@ -8,7 +8,7 @@ import Home from './pages/Home.jsx';
 import Enroll from './pages/Enroll.jsx';
 import History from './pages/History.jsx';
 import Offices from './pages/admin/Offices.jsx';
-import Employees from './pages/admin/Employees.jsx';
+import Employees from './pages/admin/Employees/Employees.jsx';
 import Reports from './pages/admin/Reports.jsx';
 import Subsidiaries from './pages/admin/Subsidiaries.jsx';
 import Overview from './pages/admin/Overview.jsx';

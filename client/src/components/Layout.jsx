@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react';
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useLocation,
-} from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
-import { useAuth } from '../auth.jsx';
-import AccountMenu from './AccountMenu.jsx';
-import Icon from './Icon.jsx';
+import { useAuth } from "../auth.jsx";
+import AccountMenu from "./AccountMenu.jsx";
+import Icon from "./Icon.jsx";
 
 /* ==========================================
    Shared Components
@@ -95,31 +90,45 @@ function AdminLayout() {
   // Handle Escape key + page scroll lock
   useEffect(() => {
     if (!open) {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
       return;
     }
 
     const handleEscape = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setOpen(false);
       }
     };
 
-    document.addEventListener('keydown', handleEscape);
-    document.body.style.overflow = 'hidden';
+    document.addEventListener("keydown", handleEscape);
+    document.body.style.overflow = "hidden";
 
     return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
+      document.removeEventListener("keydown", handleEscape);
+      document.body.style.overflow = "";
     };
   }, [open]);
 
   const today = new Date().toLocaleDateString([], {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
   });
+
+  const displayName = user?.name || 'User';
+const displayEmail = user?.email || '';
+const displayRole = (user?.role || 'employee')
+  .replaceAll('_', ' ')
+  .replace(/\b\w/g, (char) => char.toUpperCase());
+
+const initials = displayName
+  .trim()
+  .split(/\s+/)
+  .slice(0, 2)
+  .map((part) => part[0])
+  .join('')
+  .toUpperCase();
 
   return (
     <div className="admin-shell">
@@ -131,19 +140,10 @@ function AdminLayout() {
         />
       )}
 
-      <aside
-        className={`sidebar ${open ? 'open' : ''}`}
-        aria-label="Sidebar"
-      >
+      <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Sidebar">
         <div className="side-brand">
-          <Link
-            to="/"
-            aria-label="Enterprise Group dashboard"
-          >
-            <img
-              src="/brand/logo-white.png"
-              alt="Enterprise Group"
-            />
+          <Link to="/" aria-label="Enterprise Group dashboard">
+            <img src="/brand/logo-white.png" alt="Enterprise Group" />
           </Link>
 
           <button
@@ -159,55 +159,38 @@ function AdminLayout() {
         <nav className="side-nav" aria-label="Main navigation">
           <div className="side-label">Overview</div>
 
-          <NavItem
-            to="/"
-            end
-            icon="grid"
-            label="Dashboard"
-          />
+          <NavItem to="/" end icon="grid" label="Dashboard" />
 
-          <NavItem
-            to="/reports"
-            icon="chart"
-            label="Attendance reports"
-          />
+          <NavItem to="/reports" icon="chart" label="Attendance reports" />
 
           <div className="side-label">Manage</div>
 
-          <NavItem
-            to="/employees"
-            icon="users"
-            label="Employees"
-          />
+          <NavItem to="/employees" icon="users" label="Employees" />
 
-          <NavItem
-            to="/offices"
-            icon="building"
-            label="Offices"
-          />
+          <NavItem to="/offices" icon="building" label="Offices" />
 
-          {user?.role === 'super_admin' && (
-            <NavItem
-              to="/subsidiaries"
-              icon="layers"
-              label="Subsidiaries"
-            />
+          {user?.role === "super_admin" && (
+            <NavItem to="/subsidiaries" icon="layers" label="Subsidiaries" />
           )}
 
           <div className="side-label">My attendance</div>
 
-          <NavItem
-            to="/clock"
-            icon="clock"
-            label="Clock in/out"
-          />
+          <NavItem to="/clock" icon="clock" label="Clock in/out" />
 
-          <NavItem
-            to="/history"
-            icon="history"
-            label="My history"
-          />
+          <NavItem to="/history" icon="history" label="My history" />
         </nav>
+
+        <div className="sidebar-user">
+          <div className="sidebar-user-avatar">{initials || "U"}</div>
+
+          <div className="sidebar-user-info">
+            <strong title={displayName}>{displayName}</strong>
+
+            <span title={displayEmail}>{displayEmail}</span>
+
+            <small>{displayRole}</small>
+          </div>
+        </div>
       </aside>
 
       <div className="admin-main">
@@ -228,15 +211,10 @@ function AdminLayout() {
               className="topbar-brand"
               aria-label="Enterprise Group dashboard"
             >
-              <img
-                src="/brand/logo.png"
-                alt="Enterprise Group"
-              />
+              <img src="/brand/logo.png" alt="Enterprise Group" />
             </Link>
 
-            <span className="topbar-date">
-              {today}
-            </span>
+            <span className="topbar-date">{today}</span>
           </div>
 
           <AccountMenu />
@@ -250,6 +228,8 @@ function AdminLayout() {
       </div>
     </div>
   );
+
+
 }
 
 /* ==========================================
@@ -259,9 +239,5 @@ function AdminLayout() {
 export default function Layout() {
   const { isAdmin } = useAuth();
 
-  return isAdmin ? (
-    <AdminLayout />
-  ) : (
-    <EmployeeLayout />
-  );
+  return isAdmin ? <AdminLayout /> : <EmployeeLayout />;
 }

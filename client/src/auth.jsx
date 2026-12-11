@@ -3,6 +3,7 @@ import { api, getToken, setToken, setUnauthorizedHandler } from './api.js';
 import Icon from './components/Icon.jsx';
 import { Modal } from './components/ui.jsx';
 
+
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
 
@@ -19,7 +20,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(!!getToken());
   const [notice, setNotice] = useState('');
-  const [warning, setWarning] = useState(null); // seconds left, or null
+  const [warning, setWarning] = useState(null); 
   const lastActive = useRef(Date.now());
   const warned = useRef(false);
 
@@ -47,9 +48,9 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!user) return undefined;
     const touch = () => {
-      if (warned.current) return; // during the warning only the button counts
+      if (warned.current) return; 
       const now = Date.now();
-      if (now - lastActive.current < 1000) return; // throttle
+      if (now - lastActive.current < 1000) return; 
       lastActive.current = now; writeActive(now);
     };
     const check = () => {
@@ -60,7 +61,7 @@ export function AuthProvider({ children }) {
     lastActive.current = Date.now(); writeActive(lastActive.current);
     EVENTS.forEach((e) => window.addEventListener(e, touch, { passive: true, capture: true }));
     const timer = setInterval(check, 1000);
-    const onVisible = () => document.visibilityState === 'visible' && check(); // phones freeze timers while locked
+    const onVisible = () => document.visibilityState === 'visible' && check(); 
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       EVENTS.forEach((e) => window.removeEventListener(e, touch, { capture: true }));

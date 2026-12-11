@@ -1,8 +1,8 @@
-import Icon from '../../components/Icon.jsx';
+import Icon from '../../../components/Icon.jsx';
 import {
   Alert,
   Modal,
-} from '../../components/ui.jsx';
+} from '../../../components/ui.jsx';
 
 import {
   downloadCredentials,

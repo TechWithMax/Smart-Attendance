@@ -135,11 +135,12 @@ export function Modal({ title, onClose, children }) {
 }
 
 
-export function Field({ label, children }) {
+export function Field({ label, hint, children }) {
   return (
     <div className="field">
       {label && <label className="field-label">{label}</label>}
       {children}
+      {hint && <p className="hint-text">{hint}</p>}
     </div>
   );
 }

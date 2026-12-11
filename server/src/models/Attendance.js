@@ -9,7 +9,7 @@ const schema = new mongoose.Schema(
     status: { type: String, enum: ['accepted', 'rejected'], required: true },
     reason: String, // set when rejected
     at: { type: Date, required: true },
-    date: { type: String, required: true }, // YYYY-MM-DD in the configured timezone
+    date: { type: String, required: true }, 
     method: { type: String, enum: ['gps', 'network', 'auto'] },
     auto: { type: Boolean, default: false }, // true = clocked out by the system at the daily cutoff
     distanceMeters: Number,

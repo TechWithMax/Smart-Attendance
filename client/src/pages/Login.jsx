@@ -23,7 +23,7 @@ export default function Login() {
         <p>Attendance for Enterprise Group</p>
       </div>
       <form className="auth-card stack" onSubmit={submit}>
-        <div><h1>Sign in</h1><p className="muted small" style={{ marginTop: 4 }}>Use the work email and password given to you by HR.</p></div>
+        <div><h1>Sign in</h1><p className="muted small" style={{ marginTop: 4 }}>Use the work email and default password.</p></div>
         <Alert kind="info">{notice}</Alert>
         <Alert>{error}</Alert>
         <div className="field"><label htmlFor="e">Work email</label><input id="e" type="email" autoComplete="username" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>

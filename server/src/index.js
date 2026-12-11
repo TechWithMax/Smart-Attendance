@@ -9,4 +9,9 @@ await ensureSuperAdmin();
 startAutoClockOutScheduler();
 
 const app = createApp();
-app.listen(config.port, () => console.log(`Attendance API listening on :${config.port}`));
+
+const PORT = process.env.PORT || config.port || 3000;
+
+app.listen(PORT, () => {
+  console.log(`Attendance API listening on :${PORT}`);
+});

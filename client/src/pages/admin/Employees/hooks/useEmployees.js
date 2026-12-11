@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../../../api.js';
+import { api } from '../../../../api.js';
 
 export default function useEmployees(
   query,
@@ -22,14 +22,13 @@ export default function useEmployees(
       setLoading(true);
 
       const result =
-        await api.users({
-          q: query,
-          page,
-        });
+        await api.users(typeof query === 'object' ? query : { q: query, page });
 
+      setError('');
       setData(result);
     } catch (err) {
       setError(err.message);
+      setData({ items: [], total: 0, page, limit: 50 });
     } finally {
       setLoading(false);
     }

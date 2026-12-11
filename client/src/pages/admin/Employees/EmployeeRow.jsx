@@ -1,5 +1,5 @@
-import Icon from '../../components/Icon.jsx';
-import { Badge } from '../../components/ui.jsx';
+import Icon from '../../../components/Icon.jsx';
+import { Badge } from '../../../components/ui.jsx';
 
 export default function EmployeeRow({
   employee,
@@ -7,6 +7,7 @@ export default function EmployeeRow({
   onEdit,
   onResetPassword,
   onEraseFace,
+  canManage = true,
 }) {
   return (
     <tr>
@@ -37,7 +38,7 @@ export default function EmployeeRow({
       </td>
 
       <td data-label="Offices">
-        {employee.offices.length}
+        {(employee.offices || []).length}
       </td>
 
       <td data-label="Face">
@@ -69,7 +70,7 @@ export default function EmployeeRow({
       </td>
 
       <td className="actions">
-        <div className="row">
+        {canManage && <div className="row">
           <button
             className="secondary sm"
             onClick={() =>
@@ -106,7 +107,7 @@ export default function EmployeeRow({
               Erase Face
             </button>
           )}
-        </div>
+        </div>}
       </td>
     </tr>
   );

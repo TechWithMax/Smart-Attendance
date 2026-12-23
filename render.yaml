@@ -1,0 +1,29 @@
+# Render Blueprint: the API. The frontend is deployed separately on Vercel (see README).
+services:
+  - type: web
+    name: attendance-api
+    runtime: node
+    rootDir: server
+    plan: free # fine for development: sleeps after ~15 min idle (first request takes ~30-60 s). Switch to starter before going live.
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY # Render puts exactly one proxy in front; needed for the company-network (IP) check
+        value: "1"
+      - key: TIMEZONE
+        value: Africa/Accra
+      - key: MONGODB_URI # paste your MongoDB connection string in the Render dashboard
+        sync: false
+      - key: CLIENT_ORIGIN # your Vercel URL, e.g. https://attendance.vercel.app (comma-separate several)
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL # first super admin, created only while the database has no users
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FACE_ENC_KEY # generated once and kept; do not rotate after people enrol
+        generateValue: true
